@@ -30,6 +30,63 @@ def test_keyword_search_ranks_filters_and_is_injection_safe(conn):
     assert retrieve.search(conn, '" OR 1=1 -- NEAR(', 3) == []
 
 
+
+def test_bm25_prefers_sku_match_and_handles_hyphenated_sku(conn):
+    ingest.add_text(conn, "Generic phone", "Samsung phone with a bright screen",
+                    {"product": "Generic", "country": "India"})
+    ingest.add_text(conn, "AX100 listing", "Samsung AX100 phone with 5000 mAh battery",
+                    {"product": "AX100", "country": "India"})
+    hits = retrieve.bm25(conn, "SKU-AX100", 5)
+    assert [hit["title"] for hit in hits] == ["AX100 listing"]
+
+
+def test_bm25_term_frequency_affects_lexical_rank(conn):
+    ingest.add_text(conn, "One mention", "AX100 battery available today",
+                    {"product": "AX100", "country": "India"})
+    ingest.add_text(conn, "Repeated mention", "AX100 battery battery battery available",
+                    {"product": "AX100", "country": "India"})
+    hits = retrieve.bm25(conn, "battery", 5)
+    assert hits[0]["title"] == "Repeated mention"
+
+
+def test_bm25_document_length_normalization(conn):
+    ingest.add_text(conn, "Long description", "battery " + " ".join(f"feature{i}" for i in range(100)),
+                    {"product": "Phone X", "country": "India"})
+    ingest.add_text(conn, "Short description", "battery phone",
+                    {"product": "Phone Y", "country": "India"})
+    hits = retrieve.bm25(conn, "battery", 5)
+    assert hits[0]["title"] == "Short description"
+
+
+def test_bm25_rare_sku_term_improves_relevance(conn):
+    ingest.add_text(conn, "Common catalogue item", "Samsung phone battery charger",
+                    {"product": "Samsung", "country": "India"})
+    ingest.add_text(conn, "Rare SKU catalogue item", "Samsung AX100 phone battery charger",
+                    {"product": "AX100", "country": "India"})
+    hits = retrieve.bm25(conn, "Samsung AX100", 5)
+    assert hits[0]["title"] == "Rare SKU catalogue item"
+
+
+def test_bm25_empty_stopword_and_punctuation_queries_return_no_hits(conn):
+    seed(conn)
+    assert retrieve.bm25(conn, "", 5) == []
+    assert retrieve.bm25(conn, "the and of", 5) == []
+    assert retrieve.bm25(conn, "!!! ??? ---", 5) == []
+
+
+def test_bm25_non_positive_limit_returns_no_hits(conn):
+    seed(conn)
+    assert retrieve.bm25(conn, "battery", 0) == []
+    assert retrieve.bm25(conn, "battery", -1) == []
+
+
+def test_bm25_delete_removes_document_from_fts_index(conn):
+    doc_id, _ = ingest.add_text(conn, "Temporary AX100", "AX100 battery listing")
+    assert retrieve.bm25(conn, "AX100", 5)
+    assert store.delete_document(conn, doc_id) is True
+    assert retrieve.bm25(conn, "AX100", 5) == []
+
+
 def test_duplicate_text_is_not_indexed_twice(conn):
     a = ingest.add_text(conn, "t", PHONE)
     b = ingest.add_text(conn, "t", PHONE)
