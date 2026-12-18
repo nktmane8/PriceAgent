@@ -1,5 +1,6 @@
-"""Tiny client for any OpenAI-compatible server (Ollama, LM Studio, vLLM, hosted free tiers). Standard library only."""
+"""Tiny client for any OpenAI-compatible server (Ollama, LM Studio, vLLM)."""
 import json
+import math
 import urllib.request
 
 from . import config
@@ -24,7 +25,7 @@ def _post(path: str, payload: dict) -> dict:
     try:
         with urllib.request.urlopen(req, timeout=config.LLM_TIMEOUT) as r:
             return json.load(r)
-    except Exception as e:  # network, HTTP error, bad JSON: all mean "model unavailable"
+    except Exception as e:
         raise LLMError(f"LLM request failed: {e}") from e
 
 
@@ -36,9 +37,28 @@ def chat(messages: list[dict]) -> str:
         raise LLMError("Unexpected LLM response") from e
 
 
-def embed(texts: list[str]) -> list[list[float]]:
-    out = _post("/embeddings", {"model": config.EMBED_MODEL, "input": texts})
+def embed(texts: list[str], task_type: str = "search_document") -> list[list[float]]:
+    """Embed Nomic retrieval inputs; documents and queries must use different task prefixes."""
+    if task_type not in {"search_document", "search_query"}:
+        raise ValueError("task_type must be search_document or search_query")
+    if not texts or any(not isinstance(text, str) or not text.strip() for text in texts):
+        raise ValueError("texts must contain non-empty strings")
+
+    inputs = [f"{task_type}: {text.strip()}" for text in texts]
+    out = _post("/embeddings", {"model": config.EMBED_MODEL, "input": inputs})
     try:
-        return [d["embedding"] for d in out["data"]]
+        vectors = [item["embedding"] for item in out["data"]]
     except (KeyError, TypeError) as e:
         raise LLMError("Unexpected embeddings response") from e
+
+    if len(vectors) != len(texts):
+        raise LLMError("Embedding response count does not match input count")
+
+    expected = config.EMBED_DIMENSIONS
+    for vector in vectors:
+        if not isinstance(vector, list) or len(vector) != expected:
+            raise LLMError(f"Invalid embedding dimensions: expected {expected}")
+        if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value)
+               for value in vector):
+            raise LLMError("Embedding contains a non-finite or non-numeric value")
+    return vectors
