@@ -1,5 +1,80 @@
 # GenAI Complete Study Guide — PriceAgent learning curriculum
 
+## How a complete beginner should use this guide
+
+This is a practical course, not a glossary or a list of technologies. You do not need to understand every GenAI term before starting. Follow the lessons in order and do not skip a lesson because its name sounds familiar.
+
+### Who should use it?
+- Backend developers who want to build AI-powered applications.
+- Students and engineers who understand basic programming and want to learn AI/GenAI practically.
+- Product engineers who need to understand when AI is useful and when ordinary code is safer.
+- Technical leads and architects who must evaluate cost, quality, security and operational trade-offs.
+
+### What you will be able to do
+By completing the course, you should be able to explain the AI/ML/LLM landscape, run a local model, create embeddings, build lexical and semantic retrieval, build a grounded RAG flow, evaluate its quality, use tools safely, and operate a small AI application.
+
+### Before you start
+- Basic programming and command-line familiarity.
+- Python basics are enough for the PriceAgent exercises; Java experience is useful but not required.
+- A Windows, macOS or Linux computer. Local model speed depends on RAM, CPU and GPU. You can complete the retrieval lessons without a GPU or a paid API.
+- Git and a code editor.
+- For the local model lessons, install Python and Ollama. Do not purchase a subscription or cloud GPU for this course.
+
+### The required lesson sequence
+
+Every lesson must contain these sections, in this order:
+
+1. **What problem does this solve?** Start with a real user/business problem, not a definition.
+2. **What is it?** Explain the concept in plain language, then introduce the correct technical terms.
+3. **Why do we need it?** Explain what becomes difficult or impossible without it.
+4. **Who uses it?** Identify the developer, data engineer, product team or operator who benefits.
+5. **When should we use it?** Give suitable and unsuitable situations.
+6. **How does it work?** Walk through the internal steps with a small example.
+7. **PriceAgent example:** Use a realistic product, SKU, retailer, price or competitor scenario.
+8. **Build it:** Inspect the existing repository, make one small change and explain every important line.
+9. **Run it:** Provide exact PowerShell commands and show representative expected output.
+10. **Test it:** Cover normal cases, boundary cases and failure cases.
+11. **Production view:** Explain trade-offs, security, performance, monitoring and operational risks.
+12. **Check understanding:** Ask the learner to explain the concept and complete a small exercise. Do not move forward until the learner can explain what was built and why.
+
+### A repeatable study routine
+
+For each lesson, plan approximately 30–60 minutes:
+- 10 minutes: understand the business problem and mental model.
+- 10–15 minutes: trace the concept with a tiny hand-worked example.
+- 15–25 minutes: inspect and run the PriceAgent implementation.
+- 5–10 minutes: complete the exercise and explain the result in your own words.
+
+If a lesson is unfamiliar, repeat its small example. Do not copy commands without understanding what each command changes.
+
+### How to know whether you learned it
+
+You should be able to answer these questions without reading the lesson:
+- What problem does this concept solve?
+- Why is it needed in PriceAgent?
+- What happens internally, step by step?
+- When would you choose it, and when would you avoid it?
+- What can fail in production?
+- How do the tests prove the expected behavior?
+
+### Course progress
+
+| Stage | Outcome |
+|---|---|
+| 0. Understand the application | Explain the existing PriceAgent request and ingestion flows |
+| 1. AI and LLM foundations | Know what AI, ML, deep learning and LLMs do |
+| 2. Local model usage | Run a local model and understand its request/response lifecycle |
+| 3. Embeddings | Convert text into vectors and understand dimensions |
+| 4. Cosine similarity | Compare vectors for semantic retrieval |
+| 5. BM25 and FTS5 | Find and rank text matches using lexical retrieval |
+| 6. Rank fusion | Combine lexical and semantic result lists |
+| 7. RAG | Retrieve evidence and generate a grounded answer |
+| 8. Evaluation and security | Measure quality and defend the application |
+| 9. Agents and tools | Build bounded, permission-controlled tool workflows |
+| 10. Production operations | Monitor, scale, version and maintain the application |
+
+---
+
 ## Purpose and teaching approach
 
 This is the long-term study map for learning Generative AI from first principles through production engineering. Examples use PriceAgent, Python, FastAPI, Ollama, Nomic Embed Text and SQLite. The project remains zero-budget: local inference, open-source tools and automated tests; no paid APIs, subscriptions, cloud GPU rental or paid hosting.
