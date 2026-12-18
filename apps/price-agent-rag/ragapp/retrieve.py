@@ -49,7 +49,7 @@ def dense(c, query, k, product=None, country=None):
     """Brute-force cosine over stored vectors: fine up to a few thousand chunks (pure Python, zero cost)."""
     if not llm.embeddings_enabled():
         return []
-    qv = llm.embed([query])[0]
+    qv = llm.embed([query], task_type="search_query")[0]
     f, args = _filters(product, country)
     rows = c.execute(f"SELECT {COLS} FROM chunks c JOIN docs d ON d.id = c.doc_id WHERE c.embedding IS NOT NULL{f}", args).fetchall()
     scored = sorted(((cosine(qv, json.loads(r["embedding"])), dict(r)) for r in rows), key=lambda x: -x[0])
@@ -62,7 +62,7 @@ def search(c, query, k=5, product=None, country=None):
     try:
         lists["vector"] = dense(c, query, k * 3, product, country)
     except llm.LLMError:
-        lists["vector"] = []          # embeddings down: keyword search still works
+        lists["vector"] = []
     fused, by_id = {}, {}
     for name, rows in lists.items():
         for rank, r in enumerate(rows):
