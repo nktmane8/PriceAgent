@@ -34,6 +34,14 @@ COLS = "c.id, c.text, c.embedding, d.title, d.url, d.source_type, d.published"
 
 
 def bm25(c, query, k, product=None, country=None):
+    """Retrieve lexical matches using SQLite FTS5's built-in BM25 ranker.
+
+    FTS5 returns lower (more negative) BM25 values for better matches, so
+    ORDER BY bm25(chunks_fts) uses ascending order. Query text is converted
+    to quoted tokens by fts_query() rather than passed as raw FTS syntax.
+    """
+    if k <= 0:
+        return []
     fq = fts_query(query)
     if not fq:
         return []
