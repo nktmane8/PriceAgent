@@ -1,9 +1,12 @@
 """Hybrid retrieval: BM25 keyword search (SQLite FTS5) + optional dense vectors, merged with Reciprocal Rank Fusion."""
 import json
+import logging
 import math
 import re
 
 from . import llm
+
+logger = logging.getLogger(__name__)
 
 STOP = {"the", "a", "an", "and", "or", "of", "to", "is", "in", "on", "for", "with", "it", "this", "that", "are", "be", "i", "my",
         "what", "which", "why", "how", "should", "buy", "does", "do"}
@@ -40,9 +43,44 @@ def bm25(c, query, k, product=None, country=None):
     return [dict(r) for r in rows]
 
 
+def _validated_vector(vector, name):
+    """Return a finite float tuple; reject malformed vectors before doing arithmetic."""
+    if not isinstance(vector, (list, tuple)) or not vector:
+        raise ValueError(f"{name} must be a non-empty list or tuple")
+    values = []
+    for value in vector:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{name} must contain only finite numeric values")
+        try:
+            number = float(value)
+        except (OverflowError, ValueError) as exc:
+            raise ValueError(f"{name} must contain only finite numeric values") from exc
+        if not math.isfinite(number):
+            raise ValueError(f"{name} must contain only finite numeric values")
+        values.append(number)
+    return tuple(values)
+
+
 def cosine(a, b):
-    na, nb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(x * x for x in b))
-    return sum(x * y for x, y in zip(a, b)) / (na * nb) if na and nb else 0.0
+    """Cosine similarity for equal-length finite vectors; zero vectors return 0.0.
+
+    Normalize each input before the dot product to reduce overflow/underflow risk.
+    A dimension mismatch is a data-contract error and raises ValueError.
+    """
+    a = _validated_vector(a, "a")
+    b = _validated_vector(b, "b")
+    if len(a) != len(b):
+        raise ValueError(f"vector dimensions must match: {len(a)} != {len(b)}")
+
+    norm_a, norm_b = math.hypot(*a), math.hypot(*b)
+    if norm_a == 0.0 or norm_b == 0.0:
+        return 0.0
+
+    unit_a = (value / norm_a for value in a)
+    unit_b = (value / norm_b for value in b)
+    similarity = math.fsum(x * y for x, y in zip(unit_a, unit_b))
+    # Floating-point rounding can produce values infinitesimally outside [-1, 1].
+    return max(-1.0, min(1.0, similarity))
 
 
 def dense(c, query, k, product=None, country=None):
@@ -50,10 +88,22 @@ def dense(c, query, k, product=None, country=None):
     if not llm.embeddings_enabled():
         return []
     qv = llm.embed([query], task_type="search_query")[0]
+    # Validate the query once even when the index is empty.
+    _validated_vector(qv, "query vector")
     f, args = _filters(product, country)
     rows = c.execute(f"SELECT {COLS} FROM chunks c JOIN docs d ON d.id = c.doc_id WHERE c.embedding IS NOT NULL{f}", args).fetchall()
-    scored = sorted(((cosine(qv, json.loads(r["embedding"])), dict(r)) for r in rows), key=lambda x: -x[0])
-    return [r for s, r in scored[:k] if s > 0]
+    scored = []
+    for row in rows:
+        record = dict(row)
+        try:
+            vector = json.loads(record["embedding"])
+            score = cosine(qv, vector)
+        except (ValueError, TypeError, json.JSONDecodeError) as exc:
+            logger.warning("Skipping invalid stored embedding for chunk_id=%s: %s", record["id"], exc)
+            continue
+        scored.append((score, record))
+    scored.sort(key=lambda item: (-item[0], item[1]["id"]))
+    return [record for score, record in scored[:k] if score > 0]
 
 
 def search(c, query, k=5, product=None, country=None):
