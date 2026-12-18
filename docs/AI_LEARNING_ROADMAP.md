@@ -60,6 +60,7 @@ Run Uvicorn from the directory containing `app.py`. The placeholder bearer value
 - [Zero-budget RAG/GenAI handbook](ZERO_BUDGET_RAG_GENAI_HANDBOOK.md) — architecture, local setup, safety and milestones.
 - [Embedding and vector-dimension lesson](PRICEAGENT_EMBEDDINGS_LESSON.md).
 - [Cosine similarity lesson](PRICEAGENT_COSINE_SIMILARITY_LESSON.md).
+- [BM25 and SQLite FTS5 lesson](PRICEAGENT_BM25_LESSON.md) — inverted indexes, TF, IDF, document length and practical tests.
 - [RAG configuration reference](PRICEAGENT_RAG_CONFIGURATION.md) — every variable, defaults and Windows guidance.
 
 ## Production boundaries
