@@ -81,7 +81,7 @@ def test_bm25_non_positive_limit_returns_no_hits(conn):
 
 
 def test_bm25_delete_removes_document_from_fts_index(conn):
-    doc_id, _ = ingest.add_text(conn, "Temporary AX100", "AX100 battery listing")
+    doc_id, _, _ = ingest.add_text(conn, "Temporary AX100", "AX100 battery listing")
     assert retrieve.bm25(conn, "AX100", 5)
     assert store.delete_document(conn, doc_id) is True
     assert retrieve.bm25(conn, "AX100", 5) == []
