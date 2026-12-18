@@ -40,7 +40,9 @@ For an administrative API key, generate one locally rather than copying a sample
 
 ```powershell
 $bytes = New-Object byte[] 32
-[System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$rng.Dispose()
 $env:ADMIN_KEY = [Convert]::ToBase64String($bytes)
 ```
 
