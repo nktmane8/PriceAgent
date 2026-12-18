@@ -25,9 +25,9 @@ def test_keyword_search_ranks_filters_and_is_injection_safe(conn):
     seed(conn)
     hits = retrieve.search(conn, "how is the battery life?", 3)
     assert hits[0]["title"] == "Phone X review" and hits[0]["via"] == ["keyword"]
-    assert retrieve.search(conn, "battery", 3, product="laptop") == []          # product filter
-    assert retrieve.search(conn, "screen", 3, country="india") == []             # country filter
-    assert retrieve.search(conn, '" OR 1=1 -- NEAR(', 3) == []                   # FTS syntax cannot be injected
+    assert retrieve.search(conn, "battery", 3, product="laptop") == []
+    assert retrieve.search(conn, "screen", 3, country="india") == []
+    assert retrieve.search(conn, '" OR 1=1 -- NEAR(', 3) == []
 
 
 def test_duplicate_text_is_not_indexed_twice(conn):
@@ -56,7 +56,7 @@ def test_llm_answer_citations_are_validated(conn, monkeypatch):
 def test_ungrounded_or_failing_llm_falls_back_to_extractive(conn, monkeypatch):
     seed(conn)
     monkeypatch.setattr(config, "LLM_PROVIDER", "openai_compatible")
-    monkeypatch.setattr(llm, "chat", lambda m: "It is the best phone ever.")           # no citations
+    monkeypatch.setattr(llm, "chat", lambda m: "It is the best phone ever.")
     assert answer.ask(conn, "battery")["mode"] == "llm_answer_discarded_no_citations"
     monkeypatch.setattr(llm, "chat", lambda m: (_ for _ in ()).throw(llm.LLMError("down")))
     assert answer.ask(conn, "battery")["mode"] == "llm_unavailable"
@@ -65,7 +65,7 @@ def test_ungrounded_or_failing_llm_falls_back_to_extractive(conn, monkeypatch):
     assert r["mode"] == "extractive" and "[1]" in r["answer"]
 
 
-def fake_embed(texts):  # deterministic bag-of-words vectors, no model needed
+def fake_embed(texts, task_type="search_document"):
     vocab = ["battery", "camera", "keyboard", "screen", "fan", "charging", "days"]
     return [[float(t.lower().count(w)) for w in vocab] for t in texts]
 
@@ -77,8 +77,8 @@ def test_hybrid_retrieval_merges_keyword_and_vector(conn, monkeypatch):
     seed(conn)
     hits = retrieve.search(conn, "battery", 3)
     assert hits[0]["title"] == "Phone X review" and set(hits[0]["via"]) == {"keyword", "vector"}
-    monkeypatch.setattr(llm, "embed", lambda t: (_ for _ in ()).throw(llm.LLMError("down")))
-    assert retrieve.search(conn, "battery", 3)[0]["via"] == ["keyword"]                 # degrades gracefully
+    monkeypatch.setattr(llm, "embed", lambda t, **kwargs: (_ for _ in ()).throw(llm.LLMError("down")))
+    assert retrieve.search(conn, "battery", 3)[0]["via"] == ["keyword"]
 
 
 def test_ssrf_guard(monkeypatch):
@@ -88,7 +88,7 @@ def test_ssrf_guard(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("93.184.216.34", 443))])
     assert ingest.is_public_url("https://shop.example/p") is True
     monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("10.1.2.3", 443))])
-    assert ingest.is_public_url("https://sneaky.example/p") is False                    # public name, private IP
+    assert ingest.is_public_url("https://sneaky.example/p") is False
 
 
 def test_html_rss_and_atom_ingest(conn, monkeypatch):
