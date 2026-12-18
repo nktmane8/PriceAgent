@@ -81,6 +81,60 @@ def test_hybrid_retrieval_merges_keyword_and_vector(conn, monkeypatch):
     assert retrieve.search(conn, "battery", 3)[0]["via"] == ["keyword"]
 
 
+@pytest.mark.parametrize(
+    "left,right,expected",
+    [
+        ([1, 0], [1, 0], 1.0),          # same direction
+        ([1, 0], [10, 0], 1.0),         # magnitude does not change cosine
+        ([1, 0], [0, 1], 0.0),          # perpendicular
+        ([1, 0], [-1, 0], -1.0),        # opposite direction
+        ([2, 3], [4, 1], 11 / ((13 ** 0.5) * (17 ** 0.5))),
+    ],
+)
+def test_cosine_similarity_known_geometry(left, right, expected):
+    assert retrieve.cosine(left, right) == pytest.approx(expected)
+
+
+def test_cosine_similarity_zero_vector_returns_zero():
+    assert retrieve.cosine([0.0, 0.0], [1.0, 2.0]) == 0.0
+    assert retrieve.cosine([0.0], [0.0]) == 0.0
+
+
+@pytest.mark.parametrize(
+    "left,right",
+    [
+        ([], [1.0]),
+        ([1.0], []),
+        ([1.0, 2.0], [1.0]),
+        ([float("nan")], [1.0]),
+        ([float("inf")], [1.0]),
+        ([1.0], [float("-inf")]),
+        ([True], [1.0]),
+        (["1.0"], [1.0]),
+    ],
+)
+def test_cosine_similarity_rejects_invalid_vectors(left, right):
+    with pytest.raises(ValueError):
+        retrieve.cosine(left, right)
+
+
+def test_cosine_similarity_is_stable_for_large_finite_values():
+    assert retrieve.cosine([1e308, 1e308], [1e308, 1e308]) == pytest.approx(1.0)
+
+
+def test_dense_retrieval_skips_corrupt_or_mismatched_stored_vectors(conn, monkeypatch):
+    monkeypatch.setattr(config, "LLM_PROVIDER", "openai_compatible")
+    monkeypatch.setattr(config, "EMBED_MODEL", "fake")
+    monkeypatch.setattr(llm, "embed", lambda texts, task_type="search_query": [[1.0, 0.0]])
+    seed(conn)
+    # Corrupt one stored vector. Dense retrieval should log and skip it, not fail the entire query.
+    conn.execute("UPDATE chunks SET embedding = ? WHERE id = (SELECT MIN(id) FROM chunks)", ('[1.0]',))
+    conn.commit()
+    hits = retrieve.dense(conn, "battery", 5)
+    assert hits
+    assert all(hit["id"] != conn.execute("SELECT MIN(id) FROM chunks").fetchone()[0] for hit in hits)
+
+
 def test_ssrf_guard(monkeypatch):
     for bad in ["http://127.0.0.1/", "http://localhost/", "http://169.254.169.254/latest", "file:///etc/passwd",
                 "http://10.0.0.5/", "https://example.com:8443/", "ftp://example.com/"]:
