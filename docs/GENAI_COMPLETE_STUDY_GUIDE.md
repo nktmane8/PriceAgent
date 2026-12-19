@@ -391,3 +391,19 @@ A lesson is complete only when:
 - Windows PowerShell commands and expected outputs are documented.
 - Configuration, security, performance and trade-offs are explained.
 - The next lesson is not started before the current acceptance gate passes.
+
+
+## Current practical lesson — Retrieval evaluation
+
+Continue with [PriceAgent Retrieval Evaluation](PRICEAGENT_RETRIEVAL_EVALUATION_LESSON.md). This lesson teaches how to measure whether search finds the correct product evidence, using independently labelled SKU examples.
+
+Complete the metrics in this order:
+1. Precision@K — relevance among the first K results.
+2. Recall@K — coverage of all known relevant evidence.
+3. MRR — rank of the first relevant result.
+4. nDCG@K — quality of the ordering.
+5. Compare BM25, cosine and hybrid RRF on the same labelled query set.
+
+Do not treat retrieval metrics as answer-quality metrics. They measure retrieval only; faithfulness and citation correctness require a separate generation evaluation.
+
+**Current implementation:** `ragapp/evaluation.py` provides deterministic offline metrics. Tests are in `tests/test_evaluation.py`. The first sample uses Samsung AX100 product evidence. Expand it into a versioned golden dataset before making production retrieval decisions.
