@@ -24,15 +24,15 @@ def _i(n, d):
 
 
 DB_PATH = os.environ.get("DATABASE_PATH", "data/rag.db")
-ADMIN_KEY = os.environ.get("ADMIN_KEY", "")                 # secret; ingest/delete need it
-# LLM: any OpenAI-compatible server. Free local option: Ollama (http://localhost:11434/v1). "none" = no generation.
-LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "none")       # none | openai_compatible
+ADMIN_KEY = os.environ.get("ADMIN_KEY", "")
+LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "none")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1").rstrip("/")
 LLM_MODEL = os.environ.get("LLM_MODEL", "llama3.2:3b")
-LLM_API_KEY = os.environ.get("LLM_API_KEY", "")             # secret, only if your provider needs one
-EMBED_MODEL = os.environ.get("EMBED_MODEL", "")             # empty = keyword search only (BM25)
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
+EMBED_MODEL = os.environ.get("EMBED_MODEL", "")
+EMBED_DIMENSIONS = _i("EMBED_DIMENSIONS", 768)
 LLM_TIMEOUT = _i("LLM_TIMEOUT", 120)
-ASK_RATE_LIMIT = _i("ASK_RATE_LIMIT", 30)                   # questions per IP per hour
+ASK_RATE_LIMIT = _i("ASK_RATE_LIMIT", 30)
 TOP_K = _i("TOP_K", 5)
 CHUNK_WORDS, CHUNK_OVERLAP = _i("CHUNK_WORDS", 120), _i("CHUNK_OVERLAP", 20)
 MAX_FETCH_BYTES = _i("MAX_FETCH_BYTES", 1_000_000)
